@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sled Infinite</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #f0f8ff;
+            touch-action: none;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        canvas { display: block; }
+        
+        /* UI Layer */
+        #ui-layer {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .score-box {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 8px 15px;
+            border-radius: 12px;
+            border: 2px solid #3d2b1f;
+            display: inline-block;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 5px;
+            min-width: 100px;
+        }
+        .score-text { font-size: 22px; font-weight: 800; color: #3d2b1f; }
+        .hs-text { font-size: 14px; font-weight: bold; color: #888; margin-top: 2px; }
+        .label { font-size: 11px; color: #666; text-transform: uppercase; font-weight: bold; }
+
+        /* Pause Button */
+        #pause-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.9);
+            border: 2px solid #3d2b1f;
+            border-radius: 12px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #3d2b1f;
+            cursor: pointer;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            pointer-events: auto;
+        }
+        #pause-btn:active { transform: translateY(2px); }
+
+        /* Powerup Status UI */
+        .status-badge {
+            display: none;
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 14px;
+            margin-top: 5px;
+            color: white;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
+
+        /* CONTROLS */
+        .controls {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            height: 120px;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 20px;
+            box-sizing: border-box;
+            z-index: 50;
+            pointer-events: none;
+        }
+        .btn {
+            width: 100px;
+            height: 100px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 4px solid rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 40px;
+            font-weight: bold;
+            backdrop-filter: blur(2px);
+        }
+        .btn:active { background: rgba(0, 0, 0, 0.4); transform: scale(0.95); }
+
+        /* Overlays (Game Over / Pause) */
+        .overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            display: none;
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            border: 5px solid #3d2b1f;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+            z-index: 100;
+            min-width: 260px;
+        }
+        
+        #game-over h1 { color: #c0392b; margin: 0 0 10px 0; font-size: 36px; }
+        #pause-menu h1 { color: #3d2b1f; margin: 0 0 10px 0; font-size: 36px; }
+
+        button.action-btn {
+            background: #27ae60;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-top: 15px;
+            box-shadow: 0 5px 0 #1e8449;
+            transition: transform 0.1s;
+        }
+        button.action-btn:active { transform: translateY(4px); box-shadow: none; }
+        button.resume-btn { background: #2980b9; box-shadow: 0 5px 0 #1a5276; }
+
+    </style>
+</head>
+<body>
+
+    <div id="pause-btn" onclick="togglePause()">⏸</div>
+
+    <div id="ui-layer">
+        <div class="score-box">
+            <div class="label">Distance</div>
+            <div class="score-text" id="score">0m</div>
+            <div class="hs-text" id="high-score">Best: 0m</div>
+        </div>
+        <br>
+        <div id="status-shield" class="status-badge" style="background: #00BFFF; border: 2px solid #0099CC;">SHIELD</div>
+        <div id="status-speed" class="status-badge" style="background: #FFD700; border: 2px solid #DAA520; color: #555;">SPEED</div>
+        <div id="status-clear" class="status-badge" style="background: #32CD32; border: 2px solid #228B22;">CLEAR PATH</div>
+    </div>
+
+    <div class="controls">
+        <div class="btn" id="btn-left">◀</div>
+        <div class="btn" id="btn-right">▶</div>
+    </div>
+
+    <div id="pause-menu" class="overlay">
+        <h1>PAUSED</h1>
+        <p style="color: #666;">Take a breather.</p>
+        <button class="action-btn resume-btn" onclick="togglePause()">RESUME</button>
+    </div>
+
+    <div id="game-over" class="overlay">
+        <h1>CRASHED!</h1>
+        <p style="font-size: 18px; color: #555;">The sled is broken.</p>
+        <div style="margin: 15px 0; font-size: 24px; font-weight: bold; color: #333;">
+            Score: <span id="final-score">0</span>m
+        </div>
+        <div style="margin-bottom: 15px; font-size: 16px; color: #e67e22; font-weight: bold; display:none;" id="new-hs-msg">
+            ★ NEW HIGH SCORE! ★
+        </div>
+        <button class="action-btn" onclick="resetGame()">RIDE AGAIN</button>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('score');
+    const highScoreEl = document.getElementById('high-score');
+    const finalScoreEl = document.getElementById('final-score');
+    const gameOverEl = document.getElementById('game-over');
+    const pauseMenuEl = document.getElementById('pause-menu');
+    const newHsMsg = document.getElementById('new-hs-msg');
+    
+    // UI Badges
+    const badgeShield = document.getElementById('status-shield');
+    const badgeSpeed = document.getElementById('status-speed');
+    const badgeClear = document.getElementById('status-clear');
+
+    const btnLeft = document.getElementById('btn-left');
+    const btnRight = document.getElementById('btn-right');
+
+    // --- Game Variables ---
+    let gameRunning = true;
+    let isPaused = false;
+    let score = 0;
+    
+    // Load High Score from Local Storage
+    let savedHighScore = localStorage.getItem('sledHighScore') || 0;
+    highScoreEl.innerText = "Best: " + Math.floor(savedHighScore) + "m";
+
+    let speed = 7;
+    let baseSpeed = 7; 
+    let inputDirection = 0;
+    
+    let nextPowerupDistance = 60;
+    let powerupInterval = 60;
+    
+    let obstacles = [];
+    let powerups = [];
+    let particles = [];
+    
+    // Time tracking for pause handling
+    let clearPathEndTime = 0;
+    let clearPathRemaining = 0; // Store remaining time when paused
+
+    const sled = {
+        x: 0,
+        y: 150,
+        width: 40,
+        height: 60,
+        speedX: 0,
+        maxSpeedX: 8,
+        friction: 0.9,
+        hasShield: false,
+        isSpeedBoosted: false
+    };
+
+    // --- Init ---
+    function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        if(score === 0) sled.x = canvas.width / 2 - sled.width/2;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // --- Controls ---
+    function setMove(dir) { 
+        if(isPaused) return;
+        inputDirection = dir; 
+    }
+    
+    // Touch
+    btnLeft.addEventListener('touchstart', (e) => { e.preventDefault(); setMove(-1); }, {passive: false});
+    btnLeft.addEventListener('touchend', (e) => { e.preventDefault(); setMove(0); });
+    btnRight.addEventListener('touchstart', (e) => { e.preventDefault(); setMove(1); }, {passive: false});
+    btnRight.addEventListener('touchend', (e) => { e.preventDefault(); setMove(0); });
+    
+    // Mouse
+    btnLeft.addEventListener('mousedown', () => setMove(-1));
+    btnLeft.addEventListener('mouseup', () => setMove(0));
+    btnRight.addEventListener('mousedown', () => setMove(1));
+    btnRight.addEventListener('mouseup', () => setMove(0));
+    
+    // Keyboard
+    window.addEventListener('keydown', (e) => {
+        if (e.key === "p" || e.key === "P") togglePause();
+        if (isPaused) return;
+        if(e.key === 'ArrowLeft') setMove(-1);
+        if(e.key === 'ArrowRight') setMove(1);
+    });
+    window.addEventListener('keyup', (e) => { 
+        if(e.key === 'ArrowLeft' || e.key === 'ArrowRight') setMove(0); 
+    });
+
+    // --- Logic ---
+
+    function togglePause() {
+        if (!gameRunning) return; // Can't pause game over screen
+        
+        isPaused = !isPaused;
+        
+        if (isPaused) {
+            // PAUSING
+            pauseMenuEl.style.display = 'block';
+            document.getElementById('pause-btn').innerText = "▶";
+            
+            // Calculate remaining time for Clear Path so we can resume it correctly
+            if (clearPathEndTime > Date.now()) {
+                clearPathRemaining = clearPathEndTime - Date.now();
+            } else {
+                clearPathRemaining = 0;
+            }
+        } else {
+            // RESUMING
+            pauseMenuEl.style.display = 'none';
+            document.getElementById('pause-btn').innerText = "⏸";
+            
+            // Restore end time based on current time + remaining
+            if (clearPathRemaining > 0) {
+                clearPathEndTime = Date.now() + clearPathRemaining;
+            }
+            
+            // FIX: Do NOT call loop() here. The loop is already running in background.
+            // calling loop() here caused double speed.
+        }
+    }
+
+    function spawnPowerup() {
+        const rand = Math.random();
+        let type = 'shield';
+        if (rand > 0.66) type = 'speed';
+        else if (rand > 0.33) type = 'clear';
+
+        const x = Math.random() * (canvas.width - 50);
+        const y = canvas.height + 50; 
+        
+        powerups.push({ type: type, x: x, y: y, width: 40, height: 40 });
+    }
+
+    function createObstacle() {
+        const type = Math.random() > 0.6 ? 'rock' : 'tree';
+        const x = Math.random() * (canvas.width - 50);
+        obstacles.push({
+            type: type,
+            x: x,
+            y: canvas.height + 50,
+            width: type === 'tree' ? 50 : 40,
+            height: type === 'tree' ? 70 : 30
+        });
+    }
+
+    function update() {
+        if (!gameRunning || isPaused) return;
+
+        const now = Date.now();
+        const isClearPathActive = (now < clearPathEndTime);
+
+        // UI
+        badgeShield.style.display = sled.hasShield ? 'block' : 'none';
+        badgeSpeed.style.display = sled.isSpeedBoosted ? 'block' : 'none';
+        badgeClear.style.display = isClearPathActive ? 'block' : 'none';
+
+        // Movement
+        if (inputDirection !== 0) sled.speedX += inputDirection * 0.8;
+        else sled.speedX *= sled.friction;
+        
+        if (sled.speedX > sled.maxSpeedX) sled.speedX = sled.maxSpeedX;
+        if (sled.speedX < -sled.maxSpeedX) sled.speedX = -sled.maxSpeedX;
+        sled.x += sled.speedX;
+
+        if (sled.x < 0) { sled.x = 0; sled.speedX = 0; }
+        if (sled.x > canvas.width - sled.width) { sled.x = canvas.width - sled.width; sled.speedX = 0; }
+
+        // Progress
+        baseSpeed += 0.0005; 
+        if (sled.isSpeedBoosted) speed = baseSpeed + 5;
+        else speed = baseSpeed;
+
+        score += speed * 0.02; 
+        scoreEl.innerText = Math.floor(score) + "m";
+
+        // Spawning
+        if (Math.random() < 0.03 + (speed * 0.0005)) createObstacle();
+        
+        if (score >= nextPowerupDistance) {
+            spawnPowerup();
+            nextPowerupDistance += powerupInterval; 
+        }
+
+        // Particles
+        particles.push({ x: sled.x + 5, y: sled.y, size: Math.random()*3+2, life: 1 });
+        particles.push({ x: sled.x + 35, y: sled.y, size: Math.random()*3+2, life: 1 });
+
+        // Powerups
+        for (let i = 0; i < powerups.length; i++) {
+            let p = powerups[i];
+            p.y -= speed;
+            
+            if (
+                sled.x < p.x + p.width &&
+                sled.x + sled.width > p.x &&
+                sled.y < p.y + p.height &&
+                sled.y + sled.height > p.y
+            ) {
+                if (p.type === 'shield') {
+                    if(isClearPathActive) clearPathEndTime = 0; 
+                    sled.hasShield = true;
+                } 
+                else if (p.type === 'speed') {
+                    if(isClearPathActive) clearPathEndTime = 0;
+                    sled.isSpeedBoosted = true;
+                }
+                else if (p.type === 'clear') {
+                    sled.hasShield = false;
+                    sled.isSpeedBoosted = false;
+                    clearPathEndTime = Date.now() + 15000;
+                }
+                powerups.splice(i, 1);
+                i--;
+            } else if (p.y < -100) {
+                powerups.splice(i, 1);
+                i--;
+            }
+        }
+
+        // Obstacles
+        for (let i = 0; i < obstacles.length; i++) {
+            let ob = obstacles[i];
+            
+            // Clear Path Logic
+            if (isClearPathActive) {
+                let dy = ob.y - sled.y;
+                if (dy > -50 && dy < 400) {
+                    let centerX = sled.x + sled.width/2;
+                    let obCenterX = ob.x + ob.width/2;
+                    if (Math.abs(centerX - obCenterX) < 100) {
+                        if (obCenterX > centerX) ob.x += 6;
+                        else ob.x -= 6;
+                    }
+                }
+            }
+
+            ob.y -= speed;
+            let buffer = 10;
+            // Collision
+            if (
+                sled.x < ob.x + ob.width - buffer &&
+                sled.x + sled.width > ob.x + buffer &&
+                sled.y < ob.y + ob.height - buffer &&
+                sled.y + sled.height > ob.y + buffer
+            ) {
+                if (sled.hasShield) {
+                    sled.hasShield = false;
+                    obstacles.splice(i, 1);
+                    i--;
+                } else {
+                    gameOver();
+                }
+            } else if (ob.y < -100) {
+                obstacles.splice(i, 1);
+                i--;
+            }
+        }
+
+        // Particles
+        for (let i = 0; i < particles.length; i++) {
+            let p = particles[i];
+            p.y -= speed * 0.8; 
+            p.life -= 0.04;
+            if(p.life <= 0) { particles.splice(i, 1); i--; }
+        }
+    }
+
+    // --- Drawing ---
+    function draw() {
+        ctx.fillStyle = "#f0f8ff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        particles.forEach(p => {
+            ctx.fillStyle = `rgba(255, 255, 255, ${p.life})`;
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI*2); ctx.fill();
+        });
+
+        let renderList = [];
+        renderList.push({type: 'sled', y: sled.y});
+        obstacles.forEach(ob => renderList.push({type: 'obstacle', data: ob, y: ob.y}));
+        powerups.forEach(p => renderList.push({type: 'powerup', data: p, y: p.y}));
+        renderList.sort((a, b) => a.y - b.y);
+
+        renderList.forEach(item => {
+            if (item.type === 'sled') drawSled(sled.x, sled.y);
+            else if (item.type === 'powerup') drawPowerup(item.data);
+            else if (item.type === 'obstacle') {
+                if(item.data.type === 'tree') drawTree(item.data.x, item.data.y);
+                else drawRock(item.data.x, item.data.y);
+            }
+        });
+    }
+
+    // Drawing Helpers (Same as before)
+    function drawPowerup(p) {
+        ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.beginPath(); ctx.ellipse(p.x + 20, p.y + 35, 15, 5, 0, 0, Math.PI*2); ctx.fill();
+        let c1, c2;
+        if (p.type === 'shield') { c1 = "#00BFFF"; c2 = "#1E90FF"; } 
+        else if (p.type === 'speed') { c1 = "#FFFF00"; c2 = "#FFA500"; } 
+        else { c1 = "#32CD32"; c2 = "#006400"; }
+        let grad = ctx.createRadialGradient(p.x+20, p.y+20, 5, p.x+20, p.y+20, 20);
+        grad.addColorStop(0, c1); grad.addColorStop(1, c2);
+        ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(p.x + 20, p.y + 20, 20, 0, Math.PI*2); ctx.fill();
+        if (p.type === 'shield') { ctx.strokeStyle = "white"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x + 20, p.y + 20, 10, 0, Math.PI*2); ctx.stroke(); } 
+        else if (p.type === 'speed') { ctx.fillStyle = "#FF4500"; ctx.beginPath(); ctx.moveTo(p.x + 22, p.y + 5); ctx.lineTo(p.x + 12, p.y + 20); ctx.lineTo(p.x + 20, p.y + 20); ctx.lineTo(p.x + 16, p.y + 35); ctx.lineTo(p.x + 28, p.y + 18); ctx.lineTo(p.x + 20, p.y + 18); ctx.fill(); } 
+        else { ctx.fillStyle = "white"; ctx.font = "20px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("↔", p.x + 20, p.y + 21); }
+    }
+    function drawSled(x, y) {
+        if (Date.now() < clearPathEndTime) { ctx.strokeStyle = `rgba(50, 205, 50, ${0.5 + Math.sin(Date.now() / 100) * 0.3})`; ctx.lineWidth = 4; ctx.fillStyle = "rgba(50, 205, 50, 0.1)"; ctx.beginPath(); ctx.arc(x + 20, y + 25, 55, 0, Math.PI*2); ctx.fill(); ctx.stroke(); }
+        if (sled.isSpeedBoosted) { ctx.strokeStyle = "#FFD700"; ctx.lineWidth = 4; ctx.shadowBlur = 10; ctx.shadowColor = "yellow"; ctx.beginPath(); ctx.arc(x + 20, y + 25, 50, 0, Math.PI*2); ctx.stroke(); ctx.shadowBlur = 0; }
+        if (sled.hasShield) { ctx.strokeStyle = `rgba(0, 191, 255, ${0.8})`; ctx.lineWidth = 3; ctx.fillStyle = "rgba(0, 191, 255, 0.1)"; ctx.beginPath(); ctx.arc(x + 20, y + 25, 42, 0, Math.PI*2); ctx.fill(); ctx.stroke(); }
+        ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.beginPath(); ctx.ellipse(x + 20, y + 25, 20, 8, 0, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = "#8d6e63"; ctx.strokeStyle = "#5d4037"; ctx.lineWidth = 2; ctx.fillRect(x + 5, y, 30, 50); ctx.strokeRect(x + 5, y, 30, 50);
+        ctx.beginPath(); ctx.moveTo(x + 15, y); ctx.lineTo(x + 15, y + 50); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + 25, y); ctx.lineTo(x + 25, y + 50); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x + 20, y + 50, 15, 0, Math.PI, false); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#d32f2f"; ctx.beginPath(); ctx.arc(x + 20, y + 20, 14, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = "#ffcc80"; ctx.beginPath(); ctx.arc(x + 20, y + 10, 8, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = "#1976d2"; ctx.beginPath(); ctx.arc(x + 20, y + 8, 8, Math.PI, 0); ctx.lineTo(x + 20, y + 2); ctx.fill(); ctx.fillStyle = "white"; ctx.beginPath(); ctx.arc(x + 20, y, 3, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = "#fbc02d"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x + 15, y + 15); ctx.quadraticCurveTo(x + 5, y - 5, x + 5 - (sled.speedX * 2), y - 15); ctx.stroke();
+    }
+    function drawTree(x, y) { ctx.fillStyle = "rgba(0,0,0,0.15)"; ctx.beginPath(); ctx.ellipse(x + 25, y + 65, 20, 6, 0, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = "#4e342e"; ctx.fillRect(x + 20, y + 50, 10, 15); ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.moveTo(x, y + 50); ctx.lineTo(x + 25, y + 20); ctx.lineTo(x + 50, y + 50); ctx.fill(); ctx.beginPath(); ctx.moveTo(x + 5, y + 35); ctx.lineTo(x + 25, y + 10); ctx.lineTo(x + 45, y + 35); ctx.fill(); ctx.beginPath(); ctx.moveTo(x + 10, y + 20); ctx.lineTo(x + 25, y - 5); ctx.lineTo(x + 40, y + 20); ctx.fill(); ctx.fillStyle = "white"; ctx.beginPath(); ctx.moveTo(x + 22, y - 5); ctx.lineTo(x + 25, y - 5); ctx.lineTo(x + 25, y + 5); ctx.fill(); }
+    function drawRock(x, y) { ctx.fillStyle = "rgba(0,0,0,0.15)"; ctx.beginPath(); ctx.ellipse(x + 20, y + 28, 18, 5, 0, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = "#78909c"; ctx.beginPath(); ctx.moveTo(x, y + 25); ctx.lineTo(x + 10, y + 5); ctx.lineTo(x + 30, y + 10); ctx.lineTo(x + 40, y + 25); ctx.fill(); ctx.fillStyle = "#b0bec5"; ctx.beginPath(); ctx.moveTo(x + 10, y + 5); ctx.lineTo(x + 15, y + 5); ctx.lineTo(x + 12, y + 15); ctx.fill(); }
+
+    function loop() {
+        if (!isPaused) {
+            update();
+            draw();
+        }
+        if (gameRunning) requestAnimationFrame(loop);
+    }
+
+    function gameOver() {
+        gameRunning = false;
+        finalScoreEl.innerText = Math.floor(score);
+        
+        // High Score Logic
+        if (score > savedHighScore) {
+            savedHighScore = Math.floor(score);
+            localStorage.setItem('sledHighScore', savedHighScore);
+            highScoreEl.innerText = "Best: " + savedHighScore + "m";
+            newHsMsg.style.display = 'block'; // Show "New High Score" text
+        } else {
+            newHsMsg.style.display = 'none';
+        }
+        
+        document.getElementById('pause-btn').style.display = 'none'; // Hide pause btn
+        gameOverEl.style.display = 'block';
+    }
+
+    window.resetGame = function() {
+        obstacles = [];
+        powerups = [];
+        particles = [];
+        score = 0;
+        baseSpeed = 7;
+        nextPowerupDistance = 60;
+        sled.x = canvas.width / 2 - sled.width/2;
+        sled.speedX = 0;
+        
+        sled.hasShield = false;
+        sled.isSpeedBoosted = false;
+        clearPathEndTime = 0;
+        
+        inputDirection = 0;
+        gameRunning = true;
+        isPaused = false;
+        
+        gameOverEl.style.display = 'none';
+        pauseMenuEl.style.display = 'none';
+        document.getElementById('pause-btn').style.display = 'flex';
+        document.getElementById('pause-btn').innerText = "⏸";
+        
+        // Ensure we don't double loop here either
+        // Note: loop() recursively calls itself if gameRunning is true.
+        // We only call loop() once here to start it up.
+        loop();
+    }
+
+    // Start the loop initially
+    loop();
+
+</script>
+</body>
+</html>
