@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Sled Infinite</title>
+    <title>Sled Infinite: Tech Update</title>
     <style>
         body {
             margin: 0;
@@ -26,7 +26,7 @@
             z-index: 10;
         }
         .score-box {
-            background: rgba(255, 255, 255, 0.9);
+            background: rgba(255, 255, 255, 0.95);
             padding: 8px 15px;
             border-radius: 12px;
             border: 2px solid #3d2b1f;
@@ -35,7 +35,19 @@
             margin-bottom: 5px;
             min-width: 100px;
         }
+        .coin-box {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 8px 15px;
+            border-radius: 12px;
+            border: 2px solid #daa520;
+            display: inline-block;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 5px;
+            margin-left: 10px;
+            min-width: 80px;
+        }
         .score-text { font-size: 22px; font-weight: 800; color: #3d2b1f; }
+        .coin-text { font-size: 22px; font-weight: 800; color: #b7950b; }
         .hs-text { font-size: 14px; font-weight: bold; color: #888; margin-top: 2px; }
         .label { font-size: 11px; color: #666; text-transform: uppercase; font-weight: bold; }
 
@@ -63,15 +75,21 @@
         #pause-btn:active { transform: translateY(2px); }
 
         /* Powerup Status UI */
+        #active-badges {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            margin-top: 10px;
+        }
         .status-badge {
             display: none;
             padding: 5px 10px;
             border-radius: 8px;
             font-weight: bold;
             font-size: 14px;
-            margin-top: 5px;
             color: white;
             text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+            width: fit-content;
         }
 
         /* CONTROLS */
@@ -104,7 +122,7 @@
         }
         .btn:active { background: rgba(0, 0, 0, 0.4); transform: scale(0.95); }
 
-        /* Overlays (Game Over / Pause) */
+        /* Overlays (Game Over / Pause / Shop) */
         .overlay {
             position: absolute;
             top: 50%;
@@ -113,32 +131,87 @@
             text-align: center;
             display: none;
             background: white;
-            padding: 30px;
+            padding: 25px;
             border-radius: 20px;
             border: 5px solid #3d2b1f;
-            box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
             z-index: 100;
-            min-width: 260px;
+            min-width: 320px;
+            max-height: 85vh;
+            overflow-y: auto;
         }
         
-        #game-over h1 { color: #c0392b; margin: 0 0 10px 0; font-size: 36px; }
-        #pause-menu h1 { color: #3d2b1f; margin: 0 0 10px 0; font-size: 36px; }
+        h1 { margin: 0 0 10px 0; font-size: 32px; }
+        h2 { margin: 10px 0; font-size: 24px; color: #555; }
 
         button.action-btn {
             background: #27ae60;
             color: white;
             border: none;
-            padding: 15px 40px;
+            padding: 15px 30px;
             font-size: 20px;
             font-weight: bold;
             border-radius: 50px;
             cursor: pointer;
-            margin-top: 15px;
+            margin: 8px;
             box-shadow: 0 5px 0 #1e8449;
             transition: transform 0.1s;
+            width: 90%;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
         }
         button.action-btn:active { transform: translateY(4px); box-shadow: none; }
         button.resume-btn { background: #2980b9; box-shadow: 0 5px 0 #1a5276; }
+        button.shop-btn { background: #e67e22; box-shadow: 0 5px 0 #d35400; }
+        button.manual-btn { background: #8e44ad; box-shadow: 0 5px 0 #6c3483; }
+        button.close-btn { background: #c0392b; box-shadow: 0 5px 0 #922b21; margin-top: 20px; font-size: 16px; padding: 10px 20px; width: auto; display: inline-block;}
+
+        /* Shop Styles */
+        .shop-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .shop-item {
+            background: #eee;
+            border: 2px solid #ccc;
+            border-radius: 10px;
+            padding: 10px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .shop-item.selected { border-color: #27ae60; background: #e8f8f5; }
+        .shop-item.locked { opacity: 0.7; }
+        .shop-preview { width: 50px; height: 50px; border-radius: 50%; margin: 0 auto 5px; display: block; }
+        .price-tag { font-weight: bold; color: #b7950b; font-size: 14px; }
+        .owned-tag { font-weight: bold; color: #27ae60; font-size: 12px; }
+
+        /* Manual Styles */
+        .manual-row {
+            display: flex;
+            align-items: center;
+            text-align: left;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 5px;
+        }
+        .manual-icon { width: 30px; height: 30px; margin-right: 15px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 12px; flex-shrink: 0;}
+        .manual-desc { font-size: 14px; color: #444; }
+        .tech-specs { text-align: left; background: #f4f4f4; padding: 10px; border-radius: 8px; font-size: 13px; color: #333; margin-top: 15px; border: 1px solid #ccc;}
+        .tech-specs h3 { margin-top: 0; font-size: 15px; color: #333; border-bottom: 1px solid #ccc; padding-bottom: 5px;}
+
+        /* Specific Game Over Styles */
+        .go-score-box {
+            background: #fdfefe;
+            border: 2px solid #eee;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        .go-label { font-size: 14px; color: #777; font-weight: bold; text-transform: uppercase; }
+        .go-val { font-size: 36px; font-weight: 900; color: #3d2b1f; line-height: 1; margin-bottom: 5px; }
 
     </style>
 </head>
@@ -147,15 +220,24 @@
     <div id="pause-btn" onclick="togglePause()">⏸</div>
 
     <div id="ui-layer">
-        <div class="score-box">
-            <div class="label">Distance</div>
-            <div class="score-text" id="score">0m</div>
-            <div class="hs-text" id="high-score">Best: 0m</div>
+        <div style="display:flex;">
+            <div class="score-box">
+                <div class="label">Distance</div>
+                <div class="score-text" id="score">0m</div>
+                <div class="hs-text" id="high-score">Best: 0m</div>
+            </div>
+            <div class="coin-box">
+                <div class="label">Coins</div>
+                <div class="coin-text" id="coin-display">0</div>
+            </div>
         </div>
-        <br>
-        <div id="status-shield" class="status-badge" style="background: #00BFFF; border: 2px solid #0099CC;">SHIELD</div>
-        <div id="status-speed" class="status-badge" style="background: #FFD700; border: 2px solid #DAA520; color: #555;">SPEED</div>
-        <div id="status-clear" class="status-badge" style="background: #32CD32; border: 2px solid #228B22;">CLEAR PATH</div>
+        
+        <div id="active-badges">
+            <div id="status-magnet" class="status-badge" style="background: #e74c3c; border: 2px solid #c0392b;">MAGNET</div>
+            <div id="status-shield" class="status-badge" style="background: #00BFFF; border: 2px solid #0099CC;">SHIELD</div>
+            <div id="status-speed" class="status-badge" style="background: #FFD700; border: 2px solid #DAA520; color: #555;">SPEED</div>
+            <div id="status-clear" class="status-badge" style="background: #32CD32; border: 2px solid #228B22;">CLEAR PATH</div>
+        </div>
     </div>
 
     <div class="controls">
@@ -164,21 +246,71 @@
     </div>
 
     <div id="pause-menu" class="overlay">
-        <h1>PAUSED</h1>
-        <p style="color: #666;">Take a breather.</p>
+        <h1 style="color: #3d2b1f;">PAUSED</h1>
         <button class="action-btn resume-btn" onclick="togglePause()">RESUME</button>
+        <button class="action-btn shop-btn" onclick="openShop()">SLED SHOP</button>
+        <button class="action-btn manual-btn" onclick="openManual()">GAME MANUAL</button>
+    </div>
+
+    <div id="shop-menu" class="overlay">
+        <h1 style="color: #e67e22;">SLED SHOP</h1>
+        <p>Bank: <span id="shop-bank" style="font-weight:bold; color:#b7950b;">0</span> Coins</p>
+        <div class="shop-grid" id="shop-grid">
+            </div>
+        <button class="action-btn close-btn" onclick="closeSubMenu()">BACK</button>
+    </div>
+
+    <div id="manual-menu" class="overlay">
+        <h1 style="color: #8e44ad;">MANUAL</h1>
+        <div style="max-height: 400px; overflow-y: scroll; padding-right:5px;">
+            <div class="manual-row">
+                <div class="manual-icon" style="background:#ffd700;">●</div>
+                <div class="manual-desc"><b>Coin:</b> Currency. Used to purchase chassis skins.</div>
+            </div>
+            <div class="manual-row">
+                <div class="manual-icon" style="background:#e74c3c; color:white;">M</div>
+                <div class="manual-desc"><b>Magnet (Red):</b> Active for 10s. Pulls coins within 250px radius towards center mass.</div>
+            </div>
+            <div class="manual-row">
+                <div class="manual-icon" style="background:#00BFFF; color:white;">S</div>
+                <div class="manual-desc"><b>Shield (Blue):</b> Passive until hit. Negates 1 collision event.</div>
+            </div>
+            <div class="manual-row">
+                <div class="manual-icon" style="background:#FFFF00;">⚡</div>
+                <div class="manual-desc"><b>Speed (Yellow):</b> Adds +5 velocity. Increases score accumulation rate.</div>
+            </div>
+            <div class="manual-row">
+                <div class="manual-icon" style="background:#32CD32; color:white;">C</div>
+                <div class="manual-desc"><b>Clear Path (Green):</b> Active for 15s. Applies lateral force to obstacles to clear lane.</div>
+            </div>
+            
+            <div class="tech-specs">
+                <h3>TECHNICAL SPECS (For Nerds)</h3>
+                <p><b>Equipment Slots:</b> 1 (Sled Skin). This is cosmetic only.</p>
+                <p><b>Powerup Concurrency:</b> <u>Unlimited</u>. You can equip Magnet, Shield, Speed, and Clear Path simultaneously. They run on independent threads.</p>
+                <p><b>Stacking Logic:</b> Pickup of duplicate powerup type refreshes that specific timer to max. Durations do NOT sum (e.g. picking up Magnet while Magnet is active resets timer to 10s, does not become 20s).</p>
+                <p><b>Exception:</b> Shield is binary (Has Shield / No Shield). Hitting a rock consumes the shield instantly regardless of other active states.</p>
+            </div>
+        </div>
+        <button class="action-btn close-btn" onclick="closeSubMenu()">BACK</button>
     </div>
 
     <div id="game-over" class="overlay">
-        <h1>CRASHED!</h1>
-        <p style="font-size: 18px; color: #555;">The sled is broken.</p>
-        <div style="margin: 15px 0; font-size: 24px; font-weight: bold; color: #333;">
-            Score: <span id="final-score">0</span>m
+        <h1 style="color: #c0392b; font-size: 40px; margin-bottom: 20px;">CRASHED!</h1>
+        
+        <div class="go-score-box">
+            <div class="go-label">Final Distance</div>
+            <div class="go-val"><span id="final-score">0</span>m</div>
+            <div style="font-size:12px; color:#999;" id="new-hs-msg">★ NEW RECORD ★</div>
         </div>
-        <div style="margin-bottom: 15px; font-size: 16px; color: #e67e22; font-weight: bold; display:none;" id="new-hs-msg">
-            ★ NEW HIGH SCORE! ★
+
+        <div class="go-score-box" style="border-color: #f7dc6f;">
+            <div class="go-label">Coins Collected</div>
+            <div class="go-val" style="color: #b7950b;">+<span id="final-coins">0</span></div>
         </div>
-        <button class="action-btn" onclick="resetGame()">RIDE AGAIN</button>
+
+        <button class="action-btn" onclick="resetGame()">PLAY AGAIN</button>
+        <button class="action-btn shop-btn" onclick="openShopFromGameOver()">SHOP</button>
     </div>
 
     <canvas id="gameCanvas"></canvas>
@@ -186,29 +318,50 @@
 <script>
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
-    const scoreEl = document.getElementById('score');
-    const highScoreEl = document.getElementById('high-score');
-    const finalScoreEl = document.getElementById('final-score');
-    const gameOverEl = document.getElementById('game-over');
-    const pauseMenuEl = document.getElementById('pause-menu');
-    const newHsMsg = document.getElementById('new-hs-msg');
     
-    // UI Badges
+    // Elements
+    const scoreEl = document.getElementById('score');
+    const coinEl = document.getElementById('coin-display');
+    const highScoreEl = document.getElementById('high-score');
+    
+    const pauseMenuEl = document.getElementById('pause-menu');
+    const shopMenuEl = document.getElementById('shop-menu');
+    const manualMenuEl = document.getElementById('manual-menu');
+    const gameOverEl = document.getElementById('game-over');
+    
+    // Status Badges
+    const badgeMagnet = document.getElementById('status-magnet');
     const badgeShield = document.getElementById('status-shield');
     const badgeSpeed = document.getElementById('status-speed');
     const badgeClear = document.getElementById('status-clear');
 
+    // Controls
     const btnLeft = document.getElementById('btn-left');
     const btnRight = document.getElementById('btn-right');
+
+    // --- Game Data & Save System ---
+    let savedHighScore = localStorage.getItem('sledHighScore') || 0;
+    let totalCoins = parseInt(localStorage.getItem('sledTotalCoins')) || 0;
+    
+    // Skins: 0=Classic, 1=Neon, 2=Gold, 3=Stealth
+    const sledSkins = [
+        { name: "Classic", cost: 0, color: "#8d6e63" },
+        { name: "Midnight", cost: 20, color: "#2c3e50" },
+        { name: "Silver & Gold", cost: 50, color: "#dedcdc" },
+        { name: "Aqua", cost: 100, color: "#0EE0ED" }
+    ];
+    
+    let unlockedSkins = JSON.parse(localStorage.getItem('sledUnlockedSkins')) || [0];
+    let currentSkinIndex = parseInt(localStorage.getItem('sledCurrentSkin')) || 0;
+
+    highScoreEl.innerText = "Best: " + Math.floor(savedHighScore) + "m";
+    coinEl.innerText = totalCoins; // Show total bank initially
 
     // --- Game Variables ---
     let gameRunning = true;
     let isPaused = false;
     let score = 0;
-    
-    // Load High Score from Local Storage
-    let savedHighScore = localStorage.getItem('sledHighScore') || 0;
-    highScoreEl.innerText = "Best: " + Math.floor(savedHighScore) + "m";
+    let runCoins = 0; // Coins collected in current run
 
     let speed = 7;
     let baseSpeed = 7; 
@@ -217,27 +370,30 @@
     let nextPowerupDistance = 60;
     let powerupInterval = 60;
     
+    // Coin Spawning Logic Variables
+    let nextCoinThreshold = 20; // First coin appears after 20m
+    
     let obstacles = [];
     let powerups = [];
+    let coins = [];
     let particles = [];
     
-    // Time tracking for pause handling
+    // Timers
     let clearPathEndTime = 0;
-    let clearPathRemaining = 0; // Store remaining time when paused
+    let magnetEndTime = 0;
+    
+    // Pause duration handling
+    let clearPathRemaining = 0;
+    let magnetRemaining = 0;
 
     const sled = {
-        x: 0,
-        y: 150,
-        width: 40,
-        height: 60,
-        speedX: 0,
-        maxSpeedX: 8,
-        friction: 0.9,
+        x: 0, y: 150, width: 40, height: 60,
+        speedX: 0, maxSpeedX: 8, friction: 0.9,
         hasShield: false,
         isSpeedBoosted: false
     };
 
-    // --- Init ---
+    // --- Resize ---
     function resize() {
         canvas.width = window.innerWidth;
         canvas.height = window.innerHeight;
@@ -246,25 +402,22 @@
     window.addEventListener('resize', resize);
     resize();
 
-    // --- Controls ---
+    // --- Input ---
     function setMove(dir) { 
         if(isPaused) return;
         inputDirection = dir; 
     }
     
-    // Touch
     btnLeft.addEventListener('touchstart', (e) => { e.preventDefault(); setMove(-1); }, {passive: false});
     btnLeft.addEventListener('touchend', (e) => { e.preventDefault(); setMove(0); });
     btnRight.addEventListener('touchstart', (e) => { e.preventDefault(); setMove(1); }, {passive: false});
     btnRight.addEventListener('touchend', (e) => { e.preventDefault(); setMove(0); });
     
-    // Mouse
     btnLeft.addEventListener('mousedown', () => setMove(-1));
     btnLeft.addEventListener('mouseup', () => setMove(0));
     btnRight.addEventListener('mousedown', () => setMove(1));
     btnRight.addEventListener('mouseup', () => setMove(0));
     
-    // Keyboard
     window.addEventListener('keydown', (e) => {
         if (e.key === "p" || e.key === "P") togglePause();
         if (isPaused) return;
@@ -275,44 +428,118 @@
         if(e.key === 'ArrowLeft' || e.key === 'ArrowRight') setMove(0); 
     });
 
-    // --- Logic ---
-
+    // --- Menu Logic ---
     function togglePause() {
-        if (!gameRunning) return; // Can't pause game over screen
-        
+        if (!gameRunning) return;
         isPaused = !isPaused;
         
         if (isPaused) {
-            // PAUSING
             pauseMenuEl.style.display = 'block';
             document.getElementById('pause-btn').innerText = "▶";
             
-            // Calculate remaining time for Clear Path so we can resume it correctly
-            if (clearPathEndTime > Date.now()) {
-                clearPathRemaining = clearPathEndTime - Date.now();
-            } else {
-                clearPathRemaining = 0;
-            }
+            // Save remaining times
+            let now = Date.now();
+            clearPathRemaining = Math.max(0, clearPathEndTime - now);
+            magnetRemaining = Math.max(0, magnetEndTime - now);
         } else {
-            // RESUMING
             pauseMenuEl.style.display = 'none';
+            shopMenuEl.style.display = 'none';
+            manualMenuEl.style.display = 'none';
             document.getElementById('pause-btn').innerText = "⏸";
             
-            // Restore end time based on current time + remaining
-            if (clearPathRemaining > 0) {
-                clearPathEndTime = Date.now() + clearPathRemaining;
-            }
-            
-            // FIX: Do NOT call loop() here. The loop is already running in background.
-            // calling loop() here caused double speed.
+            // Restore times
+            let now = Date.now();
+            if(clearPathRemaining > 0) clearPathEndTime = now + clearPathRemaining;
+            if(magnetRemaining > 0) magnetEndTime = now + magnetRemaining;
         }
     }
 
+    function openShop() {
+        pauseMenuEl.style.display = 'none';
+        shopMenuEl.style.display = 'block';
+        renderShop();
+    }
+    
+    function openShopFromGameOver() {
+        gameOverEl.style.display = 'none';
+        shopMenuEl.style.display = 'block';
+        renderShop();
+    }
+
+    function openManual() {
+        pauseMenuEl.style.display = 'none';
+        manualMenuEl.style.display = 'block';
+    }
+
+    function closeSubMenu() {
+        shopMenuEl.style.display = 'none';
+        manualMenuEl.style.display = 'none';
+        if(gameRunning) {
+            pauseMenuEl.style.display = 'block';
+        } else {
+            gameOverEl.style.display = 'block';
+        }
+    }
+
+    function renderShop() {
+        document.getElementById('shop-bank').innerText = totalCoins;
+        const grid = document.getElementById('shop-grid');
+        grid.innerHTML = '';
+        
+        sledSkins.forEach((skin, index) => {
+            const div = document.createElement('div');
+            const unlocked = unlockedSkins.includes(index);
+            const equipped = currentSkinIndex === index;
+            
+            div.className = `shop-item ${equipped ? 'selected' : ''} ${!unlocked ? 'locked' : ''}`;
+            
+            let actionText = "";
+            if (equipped) actionText = "<div class='owned-tag'>EQUIPPED</div>";
+            else if (unlocked) actionText = "<div class='owned-tag'>OWNED</div>";
+            else actionText = `<div class='price-tag'>${skin.cost} Coins</div>`;
+            
+            div.innerHTML = `
+                <div class="shop-preview" style="background:${skin.color}; box-shadow: 0 0 5px ${skin.color}"></div>
+                <div style="font-weight:bold; font-size:14px;">${skin.name}</div>
+                ${actionText}
+            `;
+            
+            div.onclick = () => {
+                if (unlocked) {
+                    currentSkinIndex = index;
+                    localStorage.setItem('sledCurrentSkin', currentSkinIndex);
+                    renderShop();
+                } else {
+                    if (totalCoins >= skin.cost) {
+                        totalCoins -= skin.cost;
+                        unlockedSkins.push(index);
+                        localStorage.setItem('sledTotalCoins', totalCoins);
+                        localStorage.setItem('sledUnlockedSkins', JSON.stringify(unlockedSkins));
+                        currentSkinIndex = index;
+                        localStorage.setItem('sledCurrentSkin', currentSkinIndex);
+                        renderShop();
+                        // Update UI immediately
+                        coinEl.innerText = totalCoins; 
+                    } else {
+                        alert("Not enough coins!");
+                    }
+                }
+            };
+            
+            grid.appendChild(div);
+        });
+    }
+
+    // --- Spawning Logic ---
     function spawnPowerup() {
         const rand = Math.random();
-        let type = 'shield';
-        if (rand > 0.66) type = 'speed';
-        else if (rand > 0.33) type = 'clear';
+        let type = 'magnet'; 
+        
+        // Distribution
+        if (rand < 0.25) type = 'magnet'; // 25%
+        else if (rand < 0.50) type = 'shield'; // 25%
+        else if (rand < 0.75) type = 'speed'; // 25%
+        else type = 'clear'; // 25%
 
         const x = Math.random() * (canvas.width - 50);
         const y = canvas.height + 50; 
@@ -332,16 +559,26 @@
         });
     }
 
+    function createCoin() {
+        // Updated to only spawn 1 coin at a time
+        const startX = Math.random() * (canvas.width - 30);
+        const startY = canvas.height + 50;
+        coins.push({ x: startX, y: startY, collected: false });
+    }
+
+    // --- Game Update ---
     function update() {
         if (!gameRunning || isPaused) return;
 
         const now = Date.now();
         const isClearPathActive = (now < clearPathEndTime);
+        const isMagnetActive = (now < magnetEndTime);
 
-        // UI
+        // UI Badges stacking
         badgeShield.style.display = sled.hasShield ? 'block' : 'none';
         badgeSpeed.style.display = sled.isSpeedBoosted ? 'block' : 'none';
         badgeClear.style.display = isClearPathActive ? 'block' : 'none';
+        badgeMagnet.style.display = isMagnetActive ? 'block' : 'none';
 
         // Movement
         if (inputDirection !== 0) sled.speedX += inputDirection * 0.8;
@@ -354,7 +591,7 @@
         if (sled.x < 0) { sled.x = 0; sled.speedX = 0; }
         if (sled.x > canvas.width - sled.width) { sled.x = canvas.width - sled.width; sled.speedX = 0; }
 
-        // Progress
+        // Progression
         baseSpeed += 0.0005; 
         if (sled.isSpeedBoosted) speed = baseSpeed + 5;
         else speed = baseSpeed;
@@ -363,16 +600,62 @@
         scoreEl.innerText = Math.floor(score) + "m";
 
         // Spawning
+        // Obstacles
         if (Math.random() < 0.03 + (speed * 0.0005)) createObstacle();
         
+        // Powerups
         if (score >= nextPowerupDistance) {
             spawnPowerup();
             nextPowerupDistance += powerupInterval; 
         }
 
+        // Coins (Distance Based Logic)
+        if (score >= nextCoinThreshold) {
+            createCoin();
+            // Set next coin to be current location + 15m minimum + random 0-20m buffer
+            nextCoinThreshold = score + 15 + (Math.random() * 20);
+        }
+
         // Particles
         particles.push({ x: sled.x + 5, y: sled.y, size: Math.random()*3+2, life: 1 });
         particles.push({ x: sled.x + 35, y: sled.y, size: Math.random()*3+2, life: 1 });
+
+        // --- Entity Logic ---
+
+        // Coins
+        for (let i = 0; i < coins.length; i++) {
+            let c = coins[i];
+            
+            // Magnet Logic
+            if (isMagnetActive) {
+                let dx = (sled.x + sled.width/2) - (c.x + 10);
+                let dy = (sled.y + sled.height/2) - (c.y + 10);
+                let dist = Math.sqrt(dx*dx + dy*dy);
+                
+                if (dist < 250) { // Magnet Radius
+                    c.x += dx * 0.15; // Pull X
+                    c.y += dy * 0.15; // Pull Y
+                }
+            }
+            
+            c.y -= speed; // Natural movement
+
+            // Collection
+            if (
+                sled.x < c.x + 20 &&
+                sled.x + sled.width > c.x &&
+                sled.y < c.y + 20 &&
+                sled.y + sled.height > c.y
+            ) {
+                runCoins++;
+                coinEl.innerText = runCoins; // Update Run Coins only
+                coins.splice(i, 1);
+                i--;
+            } else if (c.y < -50) {
+                coins.splice(i, 1);
+                i--;
+            }
+        }
 
         // Powerups
         for (let i = 0; i < powerups.length; i++) {
@@ -386,18 +669,18 @@
                 sled.y + sled.height > p.y
             ) {
                 if (p.type === 'shield') {
-                    if(isClearPathActive) clearPathEndTime = 0; 
                     sled.hasShield = true;
                 } 
                 else if (p.type === 'speed') {
-                    if(isClearPathActive) clearPathEndTime = 0;
                     sled.isSpeedBoosted = true;
                 }
                 else if (p.type === 'clear') {
-                    sled.hasShield = false;
-                    sled.isSpeedBoosted = false;
                     clearPathEndTime = Date.now() + 15000;
                 }
+                else if (p.type === 'magnet') {
+                    magnetEndTime = Date.now() + 10000; // 10 seconds of magnet
+                }
+                
                 powerups.splice(i, 1);
                 i--;
             } else if (p.y < -100) {
@@ -410,21 +693,22 @@
         for (let i = 0; i < obstacles.length; i++) {
             let ob = obstacles[i];
             
-            // Clear Path Logic
+            // Clear Path: Push obstacles away
             if (isClearPathActive) {
                 let dy = ob.y - sled.y;
                 if (dy > -50 && dy < 400) {
                     let centerX = sled.x + sled.width/2;
                     let obCenterX = ob.x + ob.width/2;
-                    if (Math.abs(centerX - obCenterX) < 100) {
-                        if (obCenterX > centerX) ob.x += 6;
-                        else ob.x -= 6;
+                    if (Math.abs(centerX - obCenterX) < 120) {
+                        if (obCenterX > centerX) ob.x += 8;
+                        else ob.x -= 8;
                     }
                 }
             }
 
             ob.y -= speed;
             let buffer = 10;
+            
             // Collision
             if (
                 sled.x < ob.x + ob.width - buffer &&
@@ -459,20 +743,25 @@
         ctx.fillStyle = "#f0f8ff";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+        // Snow Particles
         particles.forEach(p => {
             ctx.fillStyle = `rgba(255, 255, 255, ${p.life})`;
             ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI*2); ctx.fill();
         });
 
+        // Layer sorting
         let renderList = [];
         renderList.push({type: 'sled', y: sled.y});
         obstacles.forEach(ob => renderList.push({type: 'obstacle', data: ob, y: ob.y}));
         powerups.forEach(p => renderList.push({type: 'powerup', data: p, y: p.y}));
+        coins.forEach(c => renderList.push({type: 'coin', data: c, y: c.y}));
+        
         renderList.sort((a, b) => a.y - b.y);
 
         renderList.forEach(item => {
             if (item.type === 'sled') drawSled(sled.x, sled.y);
             else if (item.type === 'powerup') drawPowerup(item.data);
+            else if (item.type === 'coin') drawCoin(item.data);
             else if (item.type === 'obstacle') {
                 if(item.data.type === 'tree') drawTree(item.data.x, item.data.y);
                 else drawRock(item.data.x, item.data.y);
@@ -480,32 +769,94 @@
         });
     }
 
-    // Drawing Helpers (Same as before)
+    function drawCoin(c) {
+        ctx.fillStyle = "#FFD700";
+        ctx.beginPath(); ctx.arc(c.x + 10, c.y + 10, 10, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = "#DAA520";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = "#F0E68C";
+        ctx.beginPath(); ctx.arc(c.x + 10, c.y + 10, 6, 0, Math.PI*2); ctx.fill();
+        // Sparkle
+        if (Math.random() > 0.8) {
+             ctx.fillStyle = "white";
+             ctx.fillRect(c.x+5, c.y+5, 4, 4);
+        }
+    }
+
     function drawPowerup(p) {
         ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.beginPath(); ctx.ellipse(p.x + 20, p.y + 35, 15, 5, 0, 0, Math.PI*2); ctx.fill();
         let c1, c2;
-        if (p.type === 'shield') { c1 = "#00BFFF"; c2 = "#1E90FF"; } 
+        if (p.type === 'magnet') { c1 = "#e74c3c"; c2 = "#c0392b"; }
+        else if (p.type === 'shield') { c1 = "#00BFFF"; c2 = "#1E90FF"; } 
         else if (p.type === 'speed') { c1 = "#FFFF00"; c2 = "#FFA500"; } 
         else { c1 = "#32CD32"; c2 = "#006400"; }
+        
         let grad = ctx.createRadialGradient(p.x+20, p.y+20, 5, p.x+20, p.y+20, 20);
         grad.addColorStop(0, c1); grad.addColorStop(1, c2);
         ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(p.x + 20, p.y + 20, 20, 0, Math.PI*2); ctx.fill();
-        if (p.type === 'shield') { ctx.strokeStyle = "white"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x + 20, p.y + 20, 10, 0, Math.PI*2); ctx.stroke(); } 
-        else if (p.type === 'speed') { ctx.fillStyle = "#FF4500"; ctx.beginPath(); ctx.moveTo(p.x + 22, p.y + 5); ctx.lineTo(p.x + 12, p.y + 20); ctx.lineTo(p.x + 20, p.y + 20); ctx.lineTo(p.x + 16, p.y + 35); ctx.lineTo(p.x + 28, p.y + 18); ctx.lineTo(p.x + 20, p.y + 18); ctx.fill(); } 
-        else { ctx.fillStyle = "white"; ctx.font = "20px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("↔", p.x + 20, p.y + 21); }
+        
+        // Symbols
+        ctx.fillStyle = "white";
+        ctx.font = "20px Arial";
+        ctx.textAlign = "center"; 
+        ctx.textBaseline = "middle";
+        
+        if (p.type === 'magnet') {
+            ctx.fillText("M", p.x + 20, p.y + 21);
+        } else if (p.type === 'shield') { 
+            ctx.strokeStyle = "white"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x + 20, p.y + 20, 10, 0, Math.PI*2); ctx.stroke(); 
+        } else if (p.type === 'speed') { 
+            ctx.fillStyle = "#FF4500"; ctx.beginPath(); ctx.moveTo(p.x + 22, p.y + 5); ctx.lineTo(p.x + 12, p.y + 20); ctx.lineTo(p.x + 20, p.y + 20); ctx.lineTo(p.x + 16, p.y + 35); ctx.lineTo(p.x + 28, p.y + 18); ctx.lineTo(p.x + 20, p.y + 18); ctx.fill(); 
+        } else { 
+            ctx.fillText("↔", p.x + 20, p.y + 21); 
+        }
     }
+
     function drawSled(x, y) {
+        // Effects (Magnet Red Glow)
+        if (Date.now() < magnetEndTime) {
+            ctx.shadowBlur = 15; ctx.shadowColor = "#e74c3c";
+            ctx.strokeStyle = `rgba(231, 76, 60, ${0.5 + Math.sin(Date.now() / 150) * 0.3})`;
+            ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x + 20, y + 25, 60, 0, Math.PI*2); ctx.stroke();
+            ctx.shadowBlur = 0;
+        }
+
         if (Date.now() < clearPathEndTime) { ctx.strokeStyle = `rgba(50, 205, 50, ${0.5 + Math.sin(Date.now() / 100) * 0.3})`; ctx.lineWidth = 4; ctx.fillStyle = "rgba(50, 205, 50, 0.1)"; ctx.beginPath(); ctx.arc(x + 20, y + 25, 55, 0, Math.PI*2); ctx.fill(); ctx.stroke(); }
         if (sled.isSpeedBoosted) { ctx.strokeStyle = "#FFD700"; ctx.lineWidth = 4; ctx.shadowBlur = 10; ctx.shadowColor = "yellow"; ctx.beginPath(); ctx.arc(x + 20, y + 25, 50, 0, Math.PI*2); ctx.stroke(); ctx.shadowBlur = 0; }
         if (sled.hasShield) { ctx.strokeStyle = `rgba(0, 191, 255, ${0.8})`; ctx.lineWidth = 3; ctx.fillStyle = "rgba(0, 191, 255, 0.1)"; ctx.beginPath(); ctx.arc(x + 20, y + 25, 42, 0, Math.PI*2); ctx.fill(); ctx.stroke(); }
+        
+        // Base Sled Style
         ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.beginPath(); ctx.ellipse(x + 20, y + 25, 20, 8, 0, 0, Math.PI*2); ctx.fill();
-        ctx.fillStyle = "#8d6e63"; ctx.strokeStyle = "#5d4037"; ctx.lineWidth = 2; ctx.fillRect(x + 5, y, 30, 50); ctx.strokeRect(x + 5, y, 30, 50);
-        ctx.beginPath(); ctx.moveTo(x + 15, y); ctx.lineTo(x + 15, y + 50); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + 25, y); ctx.lineTo(x + 25, y + 50); ctx.stroke();
+        
+        let skin = sledSkins[currentSkinIndex];
+        let primaryColor = skin.color;
+        let secondaryColor = "#5d4037"; // dark wood default
+        
+        if (currentSkinIndex === 1) secondaryColor = "#0088aa"; // Neon dark
+        if (currentSkinIndex === 2) secondaryColor = "#b7950b"; // Gold dark
+        if (currentSkinIndex === 3) secondaryColor = "#000000"; // Stealth dark
+
+        ctx.fillStyle = primaryColor; ctx.strokeStyle = secondaryColor; ctx.lineWidth = 2; 
+        ctx.fillRect(x + 5, y, 30, 50); ctx.strokeRect(x + 5, y, 30, 50);
+        
+        ctx.beginPath(); ctx.moveTo(x + 15, y); ctx.lineTo(x + 15, y + 50); ctx.stroke(); 
+        ctx.beginPath(); ctx.moveTo(x + 25, y); ctx.lineTo(x + 25, y + 50); ctx.stroke();
+        
+        // Head
         ctx.beginPath(); ctx.arc(x + 20, y + 50, 15, 0, Math.PI, false); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#d32f2f"; ctx.beginPath(); ctx.arc(x + 20, y + 20, 14, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = "#ffcc80"; ctx.beginPath(); ctx.arc(x + 20, y + 10, 8, 0, Math.PI*2); ctx.fill();
+        
+        // Rider
+        ctx.fillStyle = "#d32f2f"; ctx.beginPath(); ctx.arc(x + 20, y + 20, 14, 0, Math.PI*2); ctx.fill(); 
+        ctx.fillStyle = "#ffcc80"; ctx.beginPath(); ctx.arc(x + 20, y + 10, 8, 0, Math.PI*2); ctx.fill();
+        
+        // Beanie
         ctx.fillStyle = "#1976d2"; ctx.beginPath(); ctx.arc(x + 20, y + 8, 8, Math.PI, 0); ctx.lineTo(x + 20, y + 2); ctx.fill(); ctx.fillStyle = "white"; ctx.beginPath(); ctx.arc(x + 20, y, 3, 0, Math.PI*2); ctx.fill();
+        
+        // Scarf trail based on speed
         ctx.strokeStyle = "#fbc02d"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x + 15, y + 15); ctx.quadraticCurveTo(x + 5, y - 5, x + 5 - (sled.speedX * 2), y - 15); ctx.stroke();
     }
+
     function drawTree(x, y) { ctx.fillStyle = "rgba(0,0,0,0.15)"; ctx.beginPath(); ctx.ellipse(x + 25, y + 65, 20, 6, 0, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = "#4e342e"; ctx.fillRect(x + 20, y + 50, 10, 15); ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.moveTo(x, y + 50); ctx.lineTo(x + 25, y + 20); ctx.lineTo(x + 50, y + 50); ctx.fill(); ctx.beginPath(); ctx.moveTo(x + 5, y + 35); ctx.lineTo(x + 25, y + 10); ctx.lineTo(x + 45, y + 35); ctx.fill(); ctx.beginPath(); ctx.moveTo(x + 10, y + 20); ctx.lineTo(x + 25, y - 5); ctx.lineTo(x + 40, y + 20); ctx.fill(); ctx.fillStyle = "white"; ctx.beginPath(); ctx.moveTo(x + 22, y - 5); ctx.lineTo(x + 25, y - 5); ctx.lineTo(x + 25, y + 5); ctx.fill(); }
     function drawRock(x, y) { ctx.fillStyle = "rgba(0,0,0,0.15)"; ctx.beginPath(); ctx.ellipse(x + 20, y + 28, 18, 5, 0, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = "#78909c"; ctx.beginPath(); ctx.moveTo(x, y + 25); ctx.lineTo(x + 10, y + 5); ctx.lineTo(x + 30, y + 10); ctx.lineTo(x + 40, y + 25); ctx.fill(); ctx.fillStyle = "#b0bec5"; ctx.beginPath(); ctx.moveTo(x + 10, y + 5); ctx.lineTo(x + 15, y + 5); ctx.lineTo(x + 12, y + 15); ctx.fill(); }
 
@@ -519,35 +870,47 @@
 
     function gameOver() {
         gameRunning = false;
-        finalScoreEl.innerText = Math.floor(score);
+        document.getElementById('final-score').innerText = Math.floor(score);
+        document.getElementById('final-coins').innerText = runCoins;
         
-        // High Score Logic
+        // Save Coins
+        totalCoins += runCoins;
+        localStorage.setItem('sledTotalCoins', totalCoins);
+        
+        // High Score
         if (score > savedHighScore) {
             savedHighScore = Math.floor(score);
             localStorage.setItem('sledHighScore', savedHighScore);
             highScoreEl.innerText = "Best: " + savedHighScore + "m";
-            newHsMsg.style.display = 'block'; // Show "New High Score" text
+            document.getElementById('new-hs-msg').style.display = 'block';
         } else {
-            newHsMsg.style.display = 'none';
+            document.getElementById('new-hs-msg').style.display = 'none';
         }
         
-        document.getElementById('pause-btn').style.display = 'none'; // Hide pause btn
+        document.getElementById('pause-btn').style.display = 'none';
         gameOverEl.style.display = 'block';
     }
 
     window.resetGame = function() {
         obstacles = [];
         powerups = [];
+        coins = [];
         particles = [];
         score = 0;
+        runCoins = 0;
+        coinEl.innerText = runCoins;
+        
         baseSpeed = 7;
         nextPowerupDistance = 60;
+        nextCoinThreshold = 20;
+        
         sled.x = canvas.width / 2 - sled.width/2;
         sled.speedX = 0;
         
         sled.hasShield = false;
         sled.isSpeedBoosted = false;
         clearPathEndTime = 0;
+        magnetEndTime = 0;
         
         inputDirection = 0;
         gameRunning = true;
@@ -555,16 +918,14 @@
         
         gameOverEl.style.display = 'none';
         pauseMenuEl.style.display = 'none';
+        shopMenuEl.style.display = 'none';
+        manualMenuEl.style.display = 'none';
         document.getElementById('pause-btn').style.display = 'flex';
         document.getElementById('pause-btn').innerText = "⏸";
         
-        // Ensure we don't double loop here either
-        // Note: loop() recursively calls itself if gameRunning is true.
-        // We only call loop() once here to start it up.
         loop();
     }
 
-    // Start the loop initially
     loop();
 
 </script>
